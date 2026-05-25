@@ -1,0 +1,32 @@
+# Transformer Backbone 模型配置
+
+[model]
+# 输入通道数
+input_channels = 480
+# Transformer模型维度（必须是nhead的倍数）
+d_model = 512
+# 多头注意力的头数
+nhead = 8
+# Transformer编码器层数
+num_layers = 2
+# 前馈网络维度
+dim_feedforward = 512
+# Dropout概率
+dropout = 0.3
+# 全连接层隐藏层大小
+fc_hidden_size = 512
+# 激活函数: "relu" 或 "gelu"
+activation = "gelu"
+# 是否在最开始使用通道选择（True）或保持原架构（False）
+use_initial_channel_selection = true
+# 通道选择方法：
+#   - "1x1_conv": 直接使用1x1卷积映射
+#   - "channel_attention": 通道注意力 + 1x1卷积
+#   - "differential_fusion": 双流差分压缩（原始信号+差分信号分别提取特征后融合）
+initial_channel_selection_method = "differential_fusion"
+# 通道注意力的降维比例（仅在initial_channel_selection_method="channel_attention"时有效）
+initial_channel_selection_reduction = 16
+# 是否使用Performer架构替换Transformer架构（True使用Performer，False使用标准Transformer）
+use_performer = false
+# Performer的随机特征维度（仅在use_performer=true时有效，建议值为d_model的1-2倍）
+performer_feature_dim = 256

@@ -1,0 +1,37 @@
+# MyBP Backbone 模型配置
+# 基于AEBP架构，使用Depthwise Separable Convolution、Residual Blocks和通道注意力模块
+
+[model]
+# 输入通道数
+input_channels = 480
+# 基础通道数（初始卷积层和Residual Block的输出通道数）
+base_channels = 128
+# Residual Block的数量（论文中使用3个）
+num_residual_blocks = 3
+# 卷积核大小
+kernel_size = 3
+# Dropout概率
+dropout = 0.4
+# 全连接层隐藏层大小
+fc_hidden_size = 128
+# 是否使用深度可分离卷积（True）或标准卷积（False）
+use_dsconv = true
+# 是否使用通道注意力（True）或全局平均池化（False）
+use_channel_attention = true
+# 是否在最开始使用通道选择（True）或保持原架构（False）
+use_initial_channel_selection = true
+# 通道选择方法："1x1_conv" 或 "channel_attention"
+initial_channel_selection_method = "channel_attention"
+# 通道注意力的降维比例（仅在initial_channel_selection_method="channel_attention"时有效）
+initial_channel_selection_reduction = 16
+# 是否使用FFT卷积替换标准卷积（True使用FFT，False使用标准卷积，参考FFTNET思路）
+use_fft = true
+# 是否使用线性卷积（零填充至N+K-1，避免循环卷积边界效应，默认True）
+# 设置为false时使用循环卷积（可能产生边界失真）
+use_linear_conv = true
+# 是否使用抗混叠（频域高频衰减，避免下采样混叠，默认True）
+# 设置为false时下采样可能产生混叠
+use_anti_aliasing = true
+# 抗混叠衰减因子（越大衰减越快）
+anti_aliasing_decay_factor = 1
+

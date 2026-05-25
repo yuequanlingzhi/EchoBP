@@ -1,0 +1,25 @@
+# ResNet 2D Backbone 模型配置
+# 将输入 (B, 480, 800) 当作单通道图像 (B, 1, 480, 800) 处理
+# 通过 layers 参数选择 ResNet18 或 ResNet50
+
+[model]
+# 输入通道数（实际会被转换为1通道）
+input_channels = 480
+# 输入高度（480）
+input_height = 480
+# 输入宽度（800）
+input_width = 800
+# Dropout概率
+dropout = 0.3
+# 全连接层隐藏层大小
+fc_hidden_size = 512
+# 是否使用预训练的ResNet权重（ImageNet预训练）
+pretrained = false
+# 每个阶段的块数量列表，用于选择 ResNet 版本
+# [2, 2, 2, 2] -> ResNet18 (BasicBlock)
+# [3, 4, 6, 3] -> ResNet50 (Bottleneck)
+layers = [2, 2, 2, 2]
+# 是否使用双流差分压缩（True）或直接输入（False）
+use_differential_fusion = true
+# 双流差分压缩的输出通道数（默认256，必须是偶数）
+differential_fusion_channels = 256

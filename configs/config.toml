@@ -1,0 +1,357 @@
+# 全局训练配置
+
+[data]
+# 数据路径
+# 支持两种格式：
+# 1. 文件夹路径（旧格式）：包含多个.npy文件的文件夹
+# 2. .npz文件路径（新格式）：包含all_data_dic的.npz文件
+data_path = "/home/pci/nas/Healthcare_Robotics_Team/UltrasonicBP/Dataset/processed_data_new/data_dic_3.5hz_1.5_skip0_excludeTrue.pkl"
+# data_path = "/tmp/ramdisk/data_dic_3.5hz_1.5_skip0_excludeTrue.pkl"
+# 扩充数据集路径（可选）
+# 如果设置了此路径，会加载扩充数据集，按照exclude_split_ratio划分后添加到训练和测试集中
+# 支持格式与data_path相同（文件夹路径或.npz文件路径）
+# 空字符串表示不使用扩充数据集
+# exclude_data_path = "/tmp/ramdisk/data_dic_3.5hz_1.5_skip0_excludeTrue_inverse.pkl"
+exclude_data_path = ""
+# 扩充数据集划分比例（0.0-1.0）
+# 扩充数据集会按照此比例划分，一部分添加到训练集，一部分添加到测试集
+# 默认值为1.0，表示全部添加到训练集
+exclude_split_ratio = 1.0
+# 输出目录
+output_dir = "./checkpoints"
+# 数据类别: "default" 或其他鲁棒性实验类别（如"环境"、"状态"等）
+# - "default": 使用default数据（总集）
+# - 其他字符串: 使用对应的鲁棒性实验类别（如"环境"、"状态"、"位置"等）
+# 注意：当data_category是"时段"或"测量次数"时，不会加载default数据，防止数据泄露
+# 因为default数据可能同时存在于测量次数和时段的鲁棒性实验中
+data_category = "default"
+# 数据分割比例（用于default类别）
+split_ratio = 0.7
+# 数据分割模式: "by_subject"、"global"、"leave_one_out" 或 "one_shot"
+# - "by_subject": 按subject分割，某些subject作为训练集，某些作为测试集
+# - "global": 全局分割，所有数据混合后按比例分割
+# - "leave_one_out": 留一法，每个subject依次作为测试集，其他作为训练集，循环num次后计算平均指标
+# - "one_shot": 与leave_one_out类似，但将测试subject的one_shot_num条数据加入训练集，其他数据留在测试集
+split_mode = "one_shot"
+# One-shot模式配置（仅在split_mode="one_shot"时有效）
+# 每个测试subject中，将one_shot_num条数据加入训练集，其他数据留在测试集
+one_shot_num = 5
+# 随机种子
+random_seed = 42
+# 数据类型: "Data" 或 "Channel"
+# - "Data": 使用Data数据（1通道，800长度）
+# - "Channel": 使用Channel数据（480通道，800长度）
+data_type = "Channel"
+# 降采样配置
+# 是否启用降采样: true 或 false
+enable_downsample = false
+# 降采样倍率（例如：4表示将800长度降采样到200，采样率从100降到25）
+# 注意：降采样倍率必须是整数，且原始长度必须能被倍率整除
+# 例如：800 / 4 = 200, 100Hz / 4 = 25Hz
+downsample_factor = 2
+
+[data_augmentation]
+# 数据增强配置
+# 注意：所有数据增强方法相互独立，可以叠加使用
+# 数据增强仅在训练阶段应用，验证和测试阶段不使用
+
+# 是否启用数据增强: true 或 false
+enable_augmentation = false
+
+# 随机加噪配置
+[data_augmentation.noise]
+# 是否启用随机加噪: true 或 false
+enable = false
+# 噪声类型: "gaussian"（高斯噪声）或 "uniform"（均匀噪声）
+noise_type = "gaussian"
+# 高斯噪声的标准差（仅对gaussian有效）
+# 对于归一化后的数据，建议值范围：0.01-0.1
+gaussian_std = 0.05
+# 均匀噪声的范围（仅对uniform有效）
+# 对于归一化后的数据，建议值范围：0.01-0.1
+uniform_range = 0.01
+# 加噪概率（0.0-1.0），表示每个样本被加噪的概率
+noise_prob = 1.0
+
+# 标签随机加噪配置（对归一化后的血压标签加噪）
+[data_augmentation.label_noise]
+# 是否启用标签随机加噪: true 或 false
+enable = true
+# 噪声类型: "gaussian"（高斯噪声）或 "uniform"（均匀噪声）
+noise_type = "uniform"
+# 高斯噪声的标准差（仅对gaussian有效）
+# 对于归一化后的标签，建议值范围：0.01-0.1
+gaussian_std = 0.05
+# 均匀噪声的范围（仅对uniform有效）
+# 对于归一化后的标签，建议值范围：0.01-0.1
+uniform_range = 0.05
+# 加噪概率（0.0-1.0），表示每个样本的标签被加噪的概率
+noise_prob = 1.0
+
+# 随机剪裁配置
+[data_augmentation.crop]
+# 是否启用随机剪裁: true 或 false
+enable = false
+# 剪裁比例范围（相对于原始尺寸）
+# 例如：[0.8, 0.95] 表示随机剪裁到原始尺寸的80%-95%
+# 注意：对于480x800的输入，可以分别设置通道维度和时间维度的剪裁比例
+crop_ratio_min = 0.85
+crop_ratio_max = 0.95
+# 是否随机选择剪裁位置: true 或 false
+# - true: 随机选择剪裁起始位置
+# - false: 从中心剪裁
+random_position = true
+# 剪裁概率（0.0-1.0），表示每个样本被剪裁的概率
+crop_prob = 0.3
+
+# Mixup配置
+[data_augmentation.mixup]
+# 是否启用Mixup: true 或 false
+enable = false
+# Mixup的alpha参数（Beta分布的参数）
+# alpha值越大，混合比例越接近均匀分布
+# 建议值范围：0.1-2.0，常用值：0.2, 0.4, 1.0
+alpha = 0.5
+# Mixup概率（0.0-1.0），表示每个批次中应用Mixup的概率
+# 注意：Mixup是在批次级别应用的，会混合两个样本
+mixup_prob = 0.5
+
+# CutMix配置
+[data_augmentation.cutmix]
+# 是否启用CutMix: true 或 false
+enable = false
+# CutMix的alpha参数（Beta分布的参数）
+# alpha值越大，混合区域越大
+# 建议值范围：0.1-2.0，常用值：0.2, 0.4, 1.0
+alpha = 2.0
+# CutMix概率（0.0-1.0），表示每个批次中应用CutMix的概率
+# 注意：CutMix是在批次级别应用的，会混合两个样本的局部区域
+cutmix_prob = 0.5
+
+[training]
+# 训练轮数
+epochs = 100
+# 批次大小
+batch_size = 128
+# 学习率
+learning_rate = 0.01
+# DataLoader工作进程数
+num_workers = 0
+# 损失函数类型: "mse", "mae", "huber", "smooth_l1", "weighted_bp", "lds", "bin_contrastive_lds"
+loss = "bin_contrastive_lds"
+# 损失函数超参数（仅对huber/smooth_l1有效）
+# huber损失的beta参数，控制从L1到L2的切换点，默认1.0
+loss_beta = 0.5
+
+# LDS损失配置（仅在loss="lds"或loss="bin_contrastive_lds"时有效）
+# LDS权重文件路径（.npy格式，由compute_lds_weights.py生成）
+lds_weights_path = "/home/pci/nas/Healthcare_Robotics_Team/yzq/yu/code/checkpoints/lds_weights.npy"
+
+# Bin-based对比学习+LDS损失配置（仅在loss="bin_contrastive_lds"时有效）
+# bin数量（将血压区间分成多少个bin）
+num_bins = 15
+# SBP值范围 (min, max)
+sbp_range = [80.0, 150.0]
+# DBP值范围 (min, max)
+dbp_range = [40.0, 100.0]
+# 对比学习的温度参数
+bin_temperature = 0.1 
+# 对比学习损失的权重
+contrastive_weight = 0.5
+# LDS损失的权重
+bin_lds_weight = 1.0
+# bin间距损失的权重（RNC思想）
+separation_weight = 0.3
+# 偏序约束损失的权重
+partial_order_weight = 0.3
+# bin间距的最小margin
+bin_margin = 1.0
+
+# 加权血压损失配置（仅在loss="weighted_bp"时有效）
+# 是否使用加权血压损失（在高血压和低血压区域给予更高惩罚）
+use_weighted_bp_loss = false
+# SBP高血压阈值（mmHg）
+sbp_high_threshold = 140.0
+# SBP低血压阈值（mmHg）
+sbp_low_threshold = 90.0
+# DBP高血压阈值（mmHg）
+dbp_high_threshold = 90.0
+# DBP低血压阈值（mmHg）
+dbp_low_threshold = 60.0
+# 对高血压区域的惩罚权重
+weight_high = 3
+# 对低血压区域的惩罚权重
+weight_low = 3
+
+# 血压归一化参数
+# SBP（收缩压）归一化的均值和标准差
+sbp_mean = 110.0
+sbp_std = 7.0
+# DBP（舒张压）归一化的均值和标准差
+dbp_mean = 70.0
+dbp_std = 5.0
+# # SBP（收缩压）归一化的均值和标准差
+# sbp_mean = 0.0
+# sbp_std = 200.0
+# # DBP（舒张压）归一化的均值和标准差
+# dbp_mean = 0.0
+# dbp_std = 200.0
+
+# 对比学习配置
+# 是否使用对比学习: true 或 false
+use_contrastive = true
+# 对比学习损失函数类型: "nt_xent", "triplet", 或 "rnc" (Rank-N-Contrast)
+contrastive_loss = "rnc"
+# NT-Xent/RNC损失的温度参数（仅对nt_xent和rnc有效）
+# 增大temperature可以使loss分布更平滑，产生更大的loss值（推荐范围：0.1-0.5）
+contrastive_temperature = 0.1
+# Triplet Loss的margin参数（仅对triplet有效）
+contrastive_margin = 1.0
+# RNC (Rank-N-Contrast) 配置（仅对rnc有效）
+# 是否使用SBP（收缩压）计算标签距离
+rnc_use_sbp = true
+# 是否使用DBP（舒张压）计算标签距离
+rnc_use_dbp = true
+# RNC权重模式: "inverse_rank"（反rank权重，推荐）, "gaussian"（高斯权重）, "linear"（线性权重）
+rnc_weight_mode = "inverse_rank"
+# RNC正样本选择模式: "top_k"（选择前k个最近样本，推荐）或 "threshold"（使用阈值）
+rnc_positive_selection_mode = "top_k"
+# RNC正样本比例（仅在positive_selection_mode="top_k"时有效），范围0.0-1.0
+# 降低positive_ratio可以减少正样本数量，产生更大的loss值（推荐范围：0.2-0.3）
+# 例如0.2表示选择标签距离最小的20%的样本作为正样本
+rnc_positive_ratio = 0.1
+# 上游任务（对比学习）的训练轮数
+contrastive_epochs = 20
+# 对比学习的学习率（如果未设置，则使用learning_rate）
+contrastive_learning_rate = 0.001
+# 每个样本生成多少个配对
+pairs_per_sample = 3
+# 下游任务时是否冻结encoder权重: true 或 false
+# - true: 冻结encoder，只训练encode之后的结构（默认，推荐用于对比学习）
+# - false: 不冻结encoder，训练所有参数（端到端微调）
+#   当freeze_encoder=false时，可以设置MAE阈值实现动态冻结/解冻
+freeze_encoder = false
+# 动态冻结阈值（仅在freeze_encoder=false时有效）
+# 当SBP MAE或DBP MAE高于阈值时，冻结encoder；当两者都低于阈值时，解冻encoder
+# 设置为null或0表示禁用动态冻结功能
+freeze_threshold_sbp_mae = 10
+freeze_threshold_dbp_mae = 8
+# 解冻后的学习率（仅在freeze_encoder=false且使用动态冻结时有效）
+# 如果未设置或注释掉，则使用当前的learning_rate
+# 例如: unfreeze_learning_rate = 0.001
+unfreeze_learning_rate = 0.005
+# 是否使用先前的对比学习权重: true 或 false
+# - true: 如果存在匹配的对比学习权重，则加载并跳过对比学习训练，直接进入下游任务
+# - false: 重新进行对比学习训练并保存权重
+use_pretrained_contrastive = false
+# 对比学习权重文件路径（可选）
+# - 如果指定了路径，会先尝试加载该路径的权重文件
+# - 如果该路径不存在或不匹配，再自动查找默认位置的权重文件
+# - 如果为空字符串，则只使用自动查找
+# 例如: pretrained_contrastive_path = "/path/to/weights.pth"
+pretrained_contrastive_path = "checkpoints/contrastive_weights/echoBPv2_in480_base256.pth"
+# 对比学习权重保存目录（相对于output_dir）
+# 权重文件会根据backbone、input_channels、base_channels自动命名
+contrastive_weights_dir = "contrastive_weights"
+# 上游任务（对比学习）的学习率调度器factor参数
+# 控制学习率衰减的倍数，当验证损失不再下降时，学习率会乘以这个factor
+contrastive_scheduler_factor = 0.5
+# 下游任务的学习率调度器factor参数
+# 控制学习率衰减的倍数，当验证损失不再下降时，学习率会乘以这个factor
+downstream_scheduler_factor = 0.5
+
+# 学习率调度器配置
+[scheduler]
+# 调度器类型: "reduce_on_plateau" 或 "cosine" 或 "none"
+# - "reduce_on_plateau": 当验证损失不再下降时降低学习率（默认）
+# - "cosine": 余弦退火调度器
+# - "none": 不使用调度器
+scheduler_type = "cosine"
+# ReduceLROnPlateau调度器参数（仅在scheduler_type="reduce_on_plateau"时有效）
+reduce_on_plateau_mode = "min"  # "min" 或 "max"
+reduce_on_plateau_factor = 0.5  # 学习率衰减倍数
+reduce_on_plateau_patience = 10  # 等待多少个epoch没有改善后降低学习率
+reduce_on_plateau_min_lr = 0.0001  # 最小学习率
+# CosineAnnealingLR调度器参数（仅在scheduler_type="cosine"时有效）
+cosine_t_max = 100  # 余弦周期的最大epoch数（通常设为总epoch数）
+cosine_eta_min = 0.001  # 最小学习率
+# 对比学习阶段的调度器配置（如果未设置，则使用上面的配置）
+contrastive_scheduler_type = ""  # 空字符串表示使用上面的scheduler_type
+contrastive_cosine_t_max = 20  # 对比学习阶段的余弦周期（仅在contrastive_scheduler_type="cosine"时有效）
+# 下游任务阶段的调度器配置（如果未设置，则使用上面的配置）
+downstream_scheduler_type = ""  # 空字符串表示使用上面的scheduler_type
+downstream_cosine_t_max = 100  # 下游任务阶段的余弦周期（仅在downstream_scheduler_type="cosine"时有效）
+
+[model]
+# 使用的backbone名称（对应models/backbone/下的文件名，不含.py）
+backbone = "echoBPv2"
+# 模型配置文件路径（相对于configs目录）
+backbone_config = "echoBPv2.toml"
+
+[device]
+# 设备: "cpu", "cuda", 或空字符串（自动检测）
+# 注意：TOML不支持null，使用空字符串表示自动检测
+device = ""
+
+[checkpoint]
+# 从检查点恢复训练的路径（可选）
+# 注意：TOML不支持null，使用空字符串表示不使用
+resume_from = ""
+# 评估时使用最佳模型还是最后一个epoch的模型: true 使用最佳模型, false 使用最后一个epoch的模型
+use_best_model_for_evaluation = true
+
+[robustness]
+# 鲁棒性实验配置
+# 是否启用鲁棒性实验测试: true 或 false
+enable = false
+# 数据类别: "设备"、"环境"、"状态"、"位置"、"时段"、"测量次数"、"OH"等
+# 用于指定要测试的鲁棒性实验类别
+# 支持单个字符串或字符串列表（如 ["环境", "状态"]）
+# 当为列表时，会同时加载多个类别的数据，划分训练测试集并合并到主集中
+# 注意：当data_category是"时段"或"测量次数"时，不会加载default数据，防止数据泄露
+# 因为default数据可能同时存在于测量次数和时段的鲁棒性实验中
+# 当data_category是"OH"时，会从oh_data_path指定的pkl文件加载数据
+data_category = ["OH"]
+# OH数据集pkl文件路径（仅在data_category包含"OH"时使用）
+# 如果为空字符串，则使用默认路径 "/tmp/ramdisk/oh_robustness_data.pkl"
+oh_data_path = "/tmp/ramdisk/oh_robustness_data.pkl"
+# 鲁棒性实验的划分比例（0.0-1.0）
+# 0.0表示不划分，全部作为测试集；1.0表示全部作为训练集
+robustness_split_ratio = 1.0
+# checkpoint文件路径（可选）
+# 如果为空字符串，则从output_dir中自动查找最佳模型
+# 支持两种方式：
+# 1. 直接指定checkpoint文件路径（绝对路径或相对路径）
+# 2. 指定相对于output_dir的路径（如 "model_pkl/20240101_120000/checkpoint_best.pth"）
+# 3. 空字符串表示自动查找（根据use_best_model_for_evaluation决定使用最佳模型还是最新模型）
+checkpoint_path = "checkpoints/model_pkl/20260122_132302/checkpoint_best.pth"
+
+# 测试时Mixup扩充配置
+[test_mixup]
+# 是否在测试时使用Mixup扩充测试集: true 或 false
+# 启用后，会在原始测试集的基础上，使用Mixup扩充测试数据，增加散点图中的数据点数量
+enable = false
+# Mixup扩充倍率（整数，例如3表示扩充3倍）
+# 例如：原始测试集有100个样本，扩充倍率为3，则最终会有100（原始）+ 300（扩充）= 400个样本
+multiplier = 5
+# Mixup的alpha参数（Beta分布的参数）
+# alpha值越大，混合比例越接近均匀分布（集中在0.5附近）
+# 建议值范围：0.1-10.0
+# - 较小值（0.1-1.0）：混合比例更极端，偏向其中一个样本
+# - 较大值（2.0-10.0）：混合比例更均匀，能更好地覆盖中间值区域
+# 注意：此参数仅用于测试时的Mixup扩充，训练时的Mixup参数由data_augmentation.mixup配置
+# 为了覆盖140左右的空白区域，建议使用较大的alpha值（如3.0-10.0）
+alpha = 2.0
+
+# 可视化配置
+[draw]
+# 是否在训练结束后绘制freq_attention注意力图: true 或 false
+enable = false
+# 用于可视化的样本数量（从验证集中采样）
+num_samples = 10
+# 注意力图保存路径（相对于output_dir）
+save_path = "freq_attention_visualization.png"
+# 是否显示每个通道的注意力图: true 或 false
+show_per_channel = false
+# 是否显示平均注意力图: true 或 false
+show_average = true

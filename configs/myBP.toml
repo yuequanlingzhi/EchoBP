@@ -1,0 +1,27 @@
+# MyBP Backbone 模型配置
+# 基于AEBP架构，使用Depthwise Separable Convolution、Residual Blocks和通道注意力模块
+
+[model]
+# 输入通道数
+input_channels = 480
+# 基础通道数（初始卷积层和Residual Block的输出通道数）
+base_channels = 128
+# Residual Block的数量（论文中使用3个）
+num_residual_blocks = 3
+# 卷积核大小
+kernel_size = 3
+# Dropout概率
+dropout = 0.3
+# 全连接层隐藏层大小
+fc_hidden_size = 128
+# 是否使用深度可分离卷积（True）或标准卷积（False）
+use_dsconv = true
+# 是否使用通道注意力（True）或全局平均池化（False）
+use_channel_attention = true
+# 是否在最开始使用通道选择（True）或保持原架构（False）
+use_initial_channel_selection = true
+# 通道选择方法："1x1_conv" 或 "channel_attention"
+initial_channel_selection_method = "channel_attention"
+# 通道注意力的降维比例（仅在initial_channel_selection_method="channel_attention"时有效）
+initial_channel_selection_reduction = 16
+

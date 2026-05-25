@@ -1,0 +1,16 @@
+# RFBP (Residual Feature Backbone for Blood Pressure) 模型配置
+# 基于多尺度特征提取和注意力增强残差块的血压预测模型
+
+[model]
+# 输入通道数
+input_channels = 480
+# Dropout概率
+dropout = 0.0
+# 全连接层隐藏层大小
+fc_hidden_size = 512
+# 残差块数量（默认8个）
+num_residual_blocks = 8
+# 每个残差块的通道数列表（可选，默认使用[32, 64, 64, 128, 128, 256, 256, 512, 512]）
+# 第一个值32是MFE的输出通道数，后续值对应每个残差块的输出通道数
+# 列表长度应该等于 num_residual_blocks + 1
+feature_channels = [256, 256, 256, 256, 256, 256, 256, 256, 256]

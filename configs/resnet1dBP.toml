@@ -1,0 +1,26 @@
+# 1D ResNet Backbone 模型配置
+# 针对800长度信号的优化配置
+
+[model]
+# 输入通道数
+input_channels = 480
+# ResNet块类型: "basic" 或 "bottleneck"
+block_type = "basic"
+# 每个阶段的块数量列表，例如 [2, 2, 2, 2] 表示4个阶段，每个阶段2个块
+# 可以添加第5层 [2, 2, 2, 2, 2] 来增加感受野
+layers = [2, 2, 2, 2]
+# 基础通道数（第一层的通道数）
+base_channels = 64
+# Dropout概率
+dropout = 0.3
+# 全连接层隐藏层大小
+fc_hidden_size = 512
+# 初始卷积层的stride，1保留更多空间信息（推荐用于800长度信号），2下采样更快
+initial_stride = 1
+# 是否使用maxpool，false保留更多空间信息（推荐用于800长度信号）
+use_maxpool = true
+# 是否使用双流差分压缩（True）或直接输入（False）
+use_differential_fusion = true
+# 双流差分压缩的输出通道数（默认256，必须是偶数）
+differential_fusion_channels = 256
+

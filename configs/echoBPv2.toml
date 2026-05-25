@@ -1,0 +1,105 @@
+# MyBP Backbone 模型配置
+# 基于AEBP架构，使用Depthwise Separable Convolution、Residual Blocks和通道注意力模块
+
+[model]
+# 输入通道数
+input_channels = 480
+# 基础通道数（初始卷积层和Residual Block的输出通道数）
+base_channels = 256
+# Residual Block的数量（论文中使用3个）
+num_residual_blocks = 3
+# 卷积核大小
+kernel_size = 3
+# Dropout概率
+dropout = 0.1
+# 全连接层隐藏层大小
+
+fc_hidden_size = 512
+# 是否使用深度可分离卷积（True）或标准卷积（False）
+use_dsconv = true
+# 是否使用通道注意力（True）或全局平均池化（False）
+use_channel_attention = true
+# 是否在最开始使用通道选择（True）或保持原架构（False）
+use_initial_channel_selection = true
+# 通道选择方法：
+#   - "1x1_conv": 直接使用1x1卷积映射
+#   - "channel_attention": 通道注意力 + 1x1卷积
+#   - "differential_fusion": 双流差分压缩（原始信号+差分信号分别提取特征后融合）
+initial_channel_selection_method = "differential_fusion"
+# 通道注意力的降维比例（仅在initial_channel_selection_method="channel_attention"时有效）
+initial_channel_selection_reduction = 16
+# 是否使用FFT卷积替换标准卷积（True使用FFT，False使用标准卷积，参考FFTNET思路）
+use_fft = true
+# 是否使用线性卷积（零填充至N+K-1，避免循环卷积边界效应，默认True）
+# 设置为false时使用循环卷积（可能产生边界失真）
+use_linear_conv = true
+# 是否使用抗混叠（频域高频衰减，避免下采样混叠，默认True）
+# 设置为false时下采样可能产生混叠
+use_anti_aliasing = true
+# 抗混叠衰减因子（越大衰减越快）
+anti_aliasing_decay_factor = 30
+# 抗混叠方法：
+#   - "default": 使用固定的sigmoid衰减（默认）
+#   - "fft_attention": 使用频域注意力机制（仅在use_fft=true时有效，让模型学习关注重要频率）
+anti_aliasing_method = "fft_attention"
+# 是否在fft_attention之后衰减高频（仅在anti_aliasing_method="fft_attention"时有效）
+# 启用后，模型会学习将高频信息转移到低频，因为高频会被大幅衰减
+zero_high_freq_after_attention = false
+# 高频衰减因子（仅在zero_high_freq_after_attention=true时有效）
+# 超过奈奎斯特频率的高频部分会乘以这个因子（建议值：0.01-0.1，越小衰减越强）
+high_freq_scale_factor = 0.01
+
+# 是否使用PTT相位差图处理（true启用，false禁用）
+# 启用后，模型会：
+#   1. 对输入时序信号进行FFT获得频谱
+#   2. 提取相位（angle）并可选进行unwrap
+#   3. 在通道维度上计算相位差，得到相位差图
+#   4. 通过2D卷积网络提取特征
+#   5. 通过FiLM融合层将PTT特征融合到主干特征中
+use_ptt = false
+# PTT特征输出维度（仅在use_ptt=true时有效）
+ptt_out_dim = 128
+# 是否对相位进行unwrap（仅在use_ptt=true时有效）
+# 如果相位差在 -pi 到 pi 之间波动剧烈则建议设置为true
+ptt_use_unwrap = true
+# 信号采样率（Hz，仅在use_ptt=true时有效）
+# PTT主要关注低频相位差，需要知道采样率来计算频率范围
+ptt_sample_rate = 100.0
+# 关注的频率范围（Hz，仅在use_ptt=true时有效）
+# 只保留该范围内的频率bin，主要关注低频相位差
+# 格式：[最低频率, 最高频率]，rfft只返回正频率，所以最低频率应该>=0
+ptt_freq_range = [0.0, 3.5]
+# 通道降采样因子（仅在use_ptt=true时有效）
+# 在479通道维度上，每N个通道取平均，例如10表示每10个通道取平均，479变成48
+ptt_channel_downsample_factor = 10
+
+# 是否在第二和第三层Residual Block中启用通道数翻倍（true启用，false禁用）
+# 如果启用：
+#   - 第一层：保持base_channels通道数
+#   - 第二层：通道数翻倍为2*base_channels，同时长度减半（stride=2）
+#   - 第三层：通道数再翻倍为4*base_channels，同时长度减半（stride=2）
+# 如果禁用：所有层都保持base_channels通道数
+use_channel_doubling = false
+
+# FDS（Feature Distribution Smoothing）配置
+# FDS通过在特征图层引入校准模块来解决尾部区域特征统计量有偏的问题
+# 是否启用FDS: true 或 false
+use_fds = true
+# SBP值范围（用于FDS bin划分）
+fds_sbp_range = [80.0, 150.0]
+# DBP值范围（用于FDS bin划分）
+fds_dbp_range = [40.0, 100.0]
+# bin数量（用于划分血压值范围）
+fds_num_bins = 100
+# 高斯核的标准差（用于平滑统计量，默认2.0，对应2-3 mmHg）
+fds_sigma = 2.0
+# 滑动平均的动量系数（默认0.9）
+fds_momentum = 0.9
+# 开始更新统计量的epoch（默认0，即从第一个epoch开始）
+fds_start_update_epoch = 0
+# 更新频率（每N个epoch更新一次，默认1，即每个epoch都更新）
+fds_update_freq = 1
+# 是否对SBP使用FDS（默认true）
+fds_use_sbp = true
+# 是否对DBP使用FDS（默认true）
+fds_use_dbp = true
